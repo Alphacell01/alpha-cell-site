@@ -1692,35 +1692,50 @@ alphaCatalogProducts.forEach(p => {
   const card = document.createElement("article");
   card.className = "alpha-catalog-card";
 
-const hasVariants = Array.isArray(p.variants) && p.variants.length > 0;
-const hasOptions = Array.isArray(p.options) && p.options.length > 0;
-const choices = hasVariants ? p.variants : (hasOptions ? p.options : []);
 
-const hasColors = choices.length && Array.isArray(choices[0].colors)
-  ? true
-  : Array.isArray(p.colors) && p.colors.length > 0;
+  
+const hasModels = Array.isArray(p.models) && p.models.length > 0;
+
+let selectedModelIndex = 0;
+let selectedVersionIndex = 0;
+
+const hasVariants = hasModels ||
+  (Array.isArray(p.variants) && p.variants.length > 0);
+
+const hasOptions = Array.isArray(p.options) && p.options.length > 0;
+
+let choices = hasModels
+  ? (p.models[0].versions || [])
+  : (hasVariants ? p.variants : (hasOptions ? p.options : []));
+
+let hasColors = hasModels
+  ? !!(choices.length && Array.isArray(choices[0].colors))
+  : (choices.length && Array.isArray(choices[0].colors)
+      ? true
+      : (Array.isArray(p.colors) && p.colors.length > 0));
 
 let currentColorOptions = choices.length && Array.isArray(choices[0].colors)
   ? choices[0].colors
   : (Array.isArray(p.colors) ? p.colors : []);
 
 let currentColor = currentColorOptions.length
-  ? (typeof currentColorOptions[0] === "string" ? currentColorOptions[0] : currentColorOptions[0].name)
+  ? (typeof currentColorOptions[0] === "string"
+      ? currentColorOptions[0]
+      : currentColorOptions[0].name)
   : "";
 
-
 let currentPrice = Number(
-  (currentColorOptions[0] && typeof currentColorOptions[0] === "object"
+  currentColorOptions.length && typeof currentColorOptions[0] === "object"
     ? currentColorOptions[0].price
-    : undefined)
-  ?? (choices.length ? choices[0].price : undefined)
-  ?? p.price
-);
-let currentName = p.name;
-  let currentDescription = choices.length
-  ? choices[0].description
+    : (choices.length ? choices[0].price : undefined)
+) || p.price;
+
+let currentName = hasModels ? p.models[0].name : p.name;
+
+let currentDescription = choices.length
+  ? (choices[0].description || p.description)
   : p.description;
-  
+
   
 
   card.innerHTML = `
@@ -1744,21 +1759,34 @@ style="width:9px;height:9px;padding:0;border:0;border-radius:50%;background:${i=
   <h3 class="alpha-current-name">${currentName}</h3>
   <p class="alpha-current-description">${currentDescription || ""}</p>
 
-      ${choices.length ? `
-        <label style="display:block;margin:10px 0 6px;font-weight:600;">
-          Escolha a versão:
-        </label>
-        
-<select class="alpha-variant-select"
-  style="width:100%;padding:10px;border-radius:8px;border:1px solid #ccc;">
-  ${choices.map((v, i) => `
-    <option value="${i}">
-      ${v.name}
-    </option>
-  `).join("")}
-</select>
 
-      ` : ""}
+${hasModels ? `
+  <label style="display:block;margin:10px 0 6px;font-weight:600;">
+    Escolha o modelo:
+  </label>
+  <select class="alpha-model-select"
+    style="width:100%;padding:10px;border-radius:8px;border:1px solid #ccc;">
+    ${p.models.map((model, i) => `
+      <option value="${i}" ${i === selectedModelIndex ? "selected" : ""}>
+        ${model.name}
+      </option>
+    `).join("")}
+  </select>
+` : ""}
+
+${choices.length ? `
+  <label style="display:block;margin:10px 0 6px;font-weight:600;">
+    Escolha a versão:
+  </label>
+  <select class="alpha-variant-select"
+    style="width:100%;padding:10px;border-radius:8px;border:1px solid #ccc;">
+    ${choices.map((v, i) => `
+      <option value="${i}" ${i === selectedVersionIndex ? "selected" : ""}>
+        ${v.name}
+      </option>
+    `).join("")}
+  </select>
+` : ""}
 
 ${hasColors ? `
   <label style="display:block;margin:10px 0 6px;font-weight:600;">
@@ -1773,6 +1801,7 @@ ${hasColors ? `
     `).join("")}
   </select>
 ` : ""}
+
 
       
 
@@ -1794,65 +1823,138 @@ ${hasColors ? `
     </div>
   `;
 
-  const select = card.querySelector(".alpha-variant-select");
-  const colorSelect = card.querySelector(".alpha-color-select");
-  const priceElement = card.querySelector(".alpha-current-price");
-  const productImage = card.querySelector(".alpha-catalog-img");
+const modelSelect = card.querySelector(".alpha-model-select");
+const select = card.querySelector(".alpha-variant-select");
+const colorSelect = card.querySelector(".alpha-color-select");
+const priceElement = card.querySelector(".alpha-current-price");
+const productImage = card.querySelector(".alpha-catalog-img");
 
-  
+function atualizarOpcoesDeCor() {
+  const selected = choices[selectedVersionIndex];
 
-function updateSelection() {
-  const selected = select && choices.length
-    ? choices[Number(select.value)]
-    : null;
-
-  if (selected) {
-    currentName = p.name;
-    currentDescription = selected.description || "";
-
-const nameElement = card.querySelector(".alpha-current-name");
-const descriptionElement = card.querySelector(".alpha-current-description");
-
-if (nameElement) nameElement.textContent = currentName;
-if (descriptionElement) descriptionElement.textContent = currentDescription;
-    productImage.src = selected.image || p.image;
-    productImage.alt = p.name;
-  }
-
-  const colorOptions = selected && Array.isArray(selected.colors)
+  currentColorOptions = selected && Array.isArray(selected.colors)
     ? selected.colors
-    : (Array.isArray(p.colors) ? p.colors : []);
+    : [];
+
+  if (colorSelect) {
+    colorSelect.innerHTML = currentColorOptions.map((color, i) => `
+      <option value="${i}">
+        ${typeof color === "string" ? color : color.name}
+      </option>
+    `).join("");
+  }
+}
+
+function atualizarPreco() {
+  const selected = choices[selectedVersionIndex];
 
   const colorIndex = colorSelect
     ? Number(colorSelect.value)
     : 0;
 
-  const selectedColor = colorOptions.length
-    ? colorOptions[colorIndex] || colorOptions[0]
-    : null;
+  const selectedColor = currentColorOptions[colorIndex];
 
-  if (selectedColor) {
-    currentColor = typeof selectedColor === "string"
-      ? selectedColor
-      : selectedColor.name;
-  }
+  currentColor = selectedColor
+    ? (typeof selectedColor === "string"
+        ? selectedColor
+        : selectedColor.name)
+    : "";
 
   currentPrice = Number(
-    (selectedColor && typeof selectedColor === "object"
+    selectedColor && typeof selectedColor === "object"
       ? selectedColor.price
-      : undefined)
-    ?? (selected ? selected.price : undefined)
-    ?? p.price
-  );
+      : (selected ? selected.price : p.price)
+  ) || p.price;
 
-  priceElement.textContent = currentPrice.toLocaleString("pt-BR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
+  if (priceElement) {
+    priceElement.textContent = currentPrice.toLocaleString("pt-BR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  const nameElement = card.querySelector(".alpha-current-name");
+  const descriptionElement = card.querySelector(".alpha-current-description");
+
+  if (nameElement) nameElement.textContent = currentName;
+  if (descriptionElement) descriptionElement.textContent = currentDescription || "";
+
+  if (productImage && selected && selected.image) {
+    productImage.src = selected.image;
+  }
+}
+
+function updateSelection() {
+  if (hasModels) {
+    const model = p.models[selectedModelIndex];
+
+    currentName = model.name;
+    choices = model.versions || [];
+
+    selectedVersionIndex = select
+      ? Number(select.value)
+      : 0;
+
+    const selected = choices[selectedVersionIndex];
+
+    currentDescription = selected
+      ? (selected.description || model.description || p.description)
+      : p.description;
+
+    atualizarOpcoesDeCor();
+    atualizarPreco();
+    return;
+  }
+
+  const selected = select && choices.length
+    ? choices[Number(select.value)]
+    : null;
+
+  currentName = p.name;
+  currentDescription = selected
+    ? (selected.description || p.description)
+    : p.description;
+
+  currentColorOptions = selected && Array.isArray(selected.colors)
+    ? selected.colors
+    : (Array.isArray(p.colors) ? p.colors : []);
+
+  if (colorSelect) {
+    colorSelect.innerHTML = currentColorOptions.map((color, i) => `
+      <option value="${i}">
+        ${typeof color === "string" ? color : color.name}
+      </option>
+    `).join("");
+  }
+
+  atualizarPreco();
+}
+
+if (modelSelect) {
+  modelSelect.addEventListener("change", () => {
+    selectedModelIndex = Number(modelSelect.value);
+    selectedVersionIndex = 0;
+
+    choices = p.models[selectedModelIndex].versions || [];
+
+    if (select) {
+      select.innerHTML = choices.map((version, i) => `
+        <option value="${i}">${version.name}</option>
+      `).join("");
+    }
+
+    updateSelection();
   });
 }
 
-if (select) select.addEventListener("change", updateSelection);
-if (colorSelect) colorSelect.addEventListener("change", updateSelection);
+if (select) {
+  select.addEventListener("change", updateSelection);
+}
+
+if (colorSelect) {
+  colorSelect.addEventListener("change", atualizarPreco);
+}
+  
 
 const fotosProduto = [...new Set([
   p.image,
