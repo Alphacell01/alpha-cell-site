@@ -135,6 +135,23 @@ footer{margin-top:40px;padding:24px 0;border-top:1px solid #292929;color:#999;fo
 <section class="section" id="produtos">
 <h2>📱 Smartphones</h2>
 <p class="muted">Escolha a cor, veja as fotos e adicione o aparelho ao carrinho.</p>
+  
+<div id="alphaSearchBox" style="display:flex;align-items:center;gap:10px;background:#151515;border:1px solid #b86f5d;border-radius:12px;padding:12px;margin:15px 0;">
+  <span style="font-size:21px;">🔎</span>
+  <input
+    type="search"
+    id="alphaSearchInput"
+    placeholder="Pesquisar todos os produtos..."
+    autocomplete="off"
+    style="flex:1;min-width:0;background:transparent;border:0;outline:none;color:#fff;font-size:15px;"
+  >
+  <button
+    type="button"
+    id="alphaSearchClear"
+    style="background:#b86f5d;color:#fff;border:0;border-radius:8px;padding:7px 10px;cursor:pointer;"
+  >✕</button>
+</div>
+  
 <div class="products-grid" id="alphaCatalog">
 <style>
 .alpha-catalog-card{
@@ -2578,6 +2595,38 @@ try{const r=await fetch("https://viacep.com.br/ws/"+cep+"/json/"),d=await r.json
 document.getElementById("checkoutEndereco").value=d.logradouro||"";document.getElementById("checkoutBairro").value=d.bairro||"";document.getElementById("checkoutCidade").value=d.localidade||"";document.getElementById("checkoutEstado").value=d.uf||"";
 }catch(e){alert("Não foi possível consultar o CEP. Verifique sua conexão.")}}
 document.addEventListener("DOMContentLoaded",alphaUpdateCartCount);
+  
+const alphaSearchInput = document.getElementById("alphaSearchInput");
+const alphaSearchClear = document.getElementById("alphaSearchClear");
+
+function alphaPesquisarProdutos() {
+  const termo = alphaSearchInput.value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+
+  const produtos = document.querySelectorAll(
+    "#alphaCatalog .alpha-catalog-card"
+  );
+
+  produtos.forEach(card => {
+    const texto = card.textContent
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
+    card.style.display = texto.includes(termo) ? "" : "none";
+  });
+}
+
+alphaSearchInput.addEventListener("input", alphaPesquisarProdutos);
+
+alphaSearchClear.addEventListener("click", () => {
+  alphaSearchInput.value = "";
+  alphaPesquisarProdutos();
+});
+  
 </script>
 </body>
 </html>
