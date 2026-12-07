@@ -1961,10 +1961,11 @@ function updateSelection() {
     atualizarPreco();
     return;
   }
+selectedVersionIndex = select && choices.length
+  ? Number(select.value)
+  : 0;
 
-  const selected = select && choices.length
-    ? choices[Number(select.value)]
-    : null;
+const selected = choices[selectedVersionIndex] || null;
 
   currentName = p.name;
   currentDescription = selected
