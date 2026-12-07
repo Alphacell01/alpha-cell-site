@@ -1917,10 +1917,14 @@ function atualizarPreco() {
     : "";
 
   currentPrice = Number(
-    selectedColor && typeof selectedColor === "object"
-      ? selectedColor.price
-      : (selected ? selected.price : p.price)
-  ) || p.price;
+  selectedColor &&
+  typeof selectedColor === "object" &&
+  selectedColor.price != null
+    ? selectedColor.price
+    : (selected && selected.price != null
+        ? selected.price
+        : p.price)
+) || p.price;
 
   if (priceElement) {
     priceElement.textContent = currentPrice.toLocaleString("pt-BR", {
