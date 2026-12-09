@@ -2246,14 +2246,23 @@ let choices = hasModels
   : (hasVariants ? p.variants : (hasOptions ? p.options : []));
 
 let hasColors = hasModels
-  ? !!(choices.length && Array.isArray(choices[0].colors))
-  : (choices.length && Array.isArray(choices[0].colors)
-      ? true
-      : (Array.isArray(p.colors) && p.colors.length > 0));
+  ? (
+      (Array.isArray(p.models[0].colors) && p.models[0].colors.length > 0) ||
+      (choices.length > 0 && Array.isArray(choices[0].colors))
+    )
+  : (
+      (choices.length > 0 && Array.isArray(choices[0].colors)) ||
+      (Array.isArray(p.colors) && p.colors.length > 0)
+    );
 
-let currentColorOptions = choices.length && Array.isArray(choices[0].colors)
-  ? choices[0].colors
-  : (Array.isArray(p.colors) ? p.colors : []);
+let currentColorOptions =
+  choices.length && Array.isArray(choices[0].colors)
+    ? choices[0].colors
+    : (
+        hasModels && Array.isArray(p.models[0].colors)
+          ? p.models[0].colors
+          : (Array.isArray(p.colors) ? p.colors : [])
+      );
 
 let currentColor = currentColorOptions.length
   ? (typeof currentColorOptions[0] === "string"
@@ -2368,10 +2377,16 @@ const productImage = card.querySelector(".alpha-catalog-img");
 
 function atualizarOpcoesDeCor() {
   const selected = choices[selectedVersionIndex];
+  const model = hasModels ? p.models[selectedModelIndex] : null;
 
-  currentColorOptions = selected && Array.isArray(selected.colors)
-    ? selected.colors
-    : [];
+  currentColorOptions =
+    selected && Array.isArray(selected.colors)
+      ? selected.colors
+      : (
+          model && Array.isArray(model.colors)
+            ? model.colors
+            : (Array.isArray(p.colors) ? p.colors : [])
+        );
 
   if (colorSelect) {
     colorSelect.innerHTML = currentColorOptions.map((color, i) => `
@@ -2381,6 +2396,7 @@ function atualizarOpcoesDeCor() {
     `).join("");
   }
 }
+  
 
 function atualizarPreco() {
   const selected = choices[selectedVersionIndex];
@@ -2456,10 +2472,14 @@ const selected = choices[selectedVersionIndex] || null;
   currentDescription = selected
     ? (selected.description || p.description)
     : p.description;
-
-  currentColorOptions = selected && Array.isArray(selected.colors)
+currentColorOptions =
+  selected && Array.isArray(selected.colors)
     ? selected.colors
-    : (Array.isArray(p.colors) ? p.colors : []);
+    : (
+        hasModels && Array.isArray(p.models[selectedModelIndex].colors)
+          ? p.models[selectedModelIndex].colors
+          : (Array.isArray(p.colors) ? p.colors : [])
+      );
 
   if (colorSelect) {
     colorSelect.innerHTML = currentColorOptions.map((color, i) => `
